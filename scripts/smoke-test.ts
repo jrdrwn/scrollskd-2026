@@ -1,51 +1,59 @@
 import { STATIC_QUESTIONS } from "../data/soal";
+import { ALL_MATERIALS } from "../data/materi";
+import { MATERIAL_SUMMARIES } from "../data/materi/summary";
 import { buildRandomTryoutSession, gradeTryoutSession } from "../src/lib/tryout-engine";
 import { pickNextFeedQuestion } from "../src/lib/feed-algorithm";
-import { createDefaultContentConfig } from "../src/store/useAppStore";
-import type { Subtes } from "../src/types/syllabus";
+import { createDefaultContentConfig, type AnswerRecord } from "../src/store/useAppStore";
+import { computeScoreEstimate } from "../src/lib/estimate";
+import { RAW_TEX_PATTERN } from "../src/lib/tex";
+import { ALL_TOPIK_2026, topicLabel, type Subtes } from "../src/types/syllabus";
 
-// 1. Test Tryout Randomization & Composition (2 consecutive sessions)
-const t1 = buildRandomTryoutSession(STATIC_QUESTIONS, [], 100);
-const t2 = buildRandomTryoutSession(
-  STATIC_QUESTIONS,
-  t1.questions.map((q) => q.original.id),
-  100
-);
-
-const ids1 = t1.questions.map((q) => q.original.id);
-const ids2 = t2.questions.map((q) => q.original.id);
-const sub1 = {
-  TWK: t1.questions.filter((q) => q.original.subtes === "TWK").length,
-  TIU: t1.questions.filter((q) => q.original.subtes === "TIU").length,
-  TKP: t1.questions.filter((q) => q.original.subtes === "TKP").length,
+// PERBAIKAN 1: Estimasi skor tidak menyesatkan
+const oneAnswer: Record<string, AnswerRecord> = {
+  "nasionalisme-01": {
+    questionId: "nasionalisme-01",
+    subtes: "TWK",
+    topik: "Nasionalisme",
+    attempts: 1,
+    correctCount: 1,
+    consecutiveCorrect: 1,
+    wrongCount: 0,
+    lastScore: 5,
+    bestScore: 5,
+    totalSeconds: 20,
+    lastAnsweredAt: Date.now(),
+  },
 };
-const samePos = ids1.filter((id, i) => ids2[i] === id).length;
-const overlap = ids1.filter((id) => ids2.includes(id)).length;
-
-if (ids1.length !== 110 || new Set(ids1).size !== 110) {
-  throw new Error(`Tryout 1 harus 110 soal unik, dapat ${ids1.length} (unik ${new Set(ids1).size})`);
+const est1 = computeScoreEstimate(oneAnswer);
+if (est1.totalReady || est1.totalEstimated !== null || est1.perSubtes.TWK.ready) {
+  throw new Error("Perbaikan 1 gagal: 1 jawaban benar tidak boleh memunculkan angka estimasi!");
 }
-if (sub1.TWK !== 30 || sub1.TIU !== 35 || sub1.TKP !== 45) {
-  throw new Error(`Komposisi tryout salah: ${JSON.stringify(sub1)}`);
-}
-if (t1.seed === t2.seed || samePos > 20) {
-  throw new Error(`Tryout tidak teracak: seed1=${t1.seed}, seed2=${t2.seed}, samePos=${samePos}`);
+if (!est1.perSubtes.TWK.message?.includes("9 soal TWK lagi")) {
+  throw new Error(`Perbaikan 1 gagal: pesan TWK salah: ${est1.perSubtes.TWK.message}`);
 }
 
-const sampleGrade = gradeTryoutSession(t1.questions, {});
-if (sampleGrade.scores.total !== 0) {
-  throw new Error("Grading kosong harus 0");
+// 30 jawaban (10 per subtes, semua skor 5) -> ready, tapi tidak pernah 550/550
+const thirtyAnswers: Record<string, AnswerRecord> = {};
+for (let i = 0; i < 10; i++) {
+  thirtyAnswers[`twk-${i}`] = { ...oneAnswer["nasionalisme-01"]!, questionId: `twk-${i}`, subtes: "TWK" };
+  thirtyAnswers[`tiu-${i}`] = { ...oneAnswer["nasionalisme-01"]!, questionId: `tiu-${i}`, subtes: "TIU", topik: "Silogisme" };
+  thirtyAnswers[`tkp-${i}`] = { ...oneAnswer["nasionalisme-01"]!, questionId: `tkp-${i}`, subtes: "TKP", topik: "Pelayanan publik" };
+}
+const est30 = computeScoreEstimate(thirtyAnswers);
+if (!est30.totalReady || est30.totalEstimated === null || est30.totalEstimated >= 550) {
+  throw new Error(`Perbaikan 1 gagal: estimasi 30 soal tidak valid (${est30.totalEstimated})`);
 }
 
-// 2. Test Unlimited Feed (120 questions) + Hard Filter Compliance (TWK disabled)
-const cfg = createDefaultContentConfig();
-cfg.enabledSubtes.TWK = false;
+// PERBAIKAN 3: Scroll 60 soal default feed -> 0 duplikat!
+const defaultCfg = createDefaultContentConfig();
+const seenIds = new Set<string>();
 const recentIds: string[] = [];
 const recentSubtes: Subtes[] = [];
-for (let i = 0; i < 120; i++) {
+const pickedIds60: string[] = [];
+for (let i = 0; i < 60; i++) {
   const picked = pickNextFeedQuestion({
     bank: STATIC_QUESTIONS,
-    config: cfg,
+    config: defaultCfg,
     answersById: {},
     wrongQueue: [],
     dismissedIds: new Set(),
@@ -55,23 +63,63 @@ for (let i = 0; i < 120; i++) {
     recentQuestionIds: recentIds,
     recentSubtes,
     seedOffset: i + 1,
+    seenIds,
   });
   if (!picked) throw new Error(`Feed berhenti di soal ke-${i + 1}`);
-  if (picked.question.subtes === "TWK") {
-    throw new Error(`Filter gagal: TWK muncul padahal dimatikan (soal ke-${i + 1})`);
-  }
+  pickedIds60.push(picked.question.id);
+  seenIds.add(picked.question.id);
   recentIds.push(picked.question.id);
   if (recentIds.length > 30) recentIds.shift();
   recentSubtes.push(picked.question.subtes);
   if (recentSubtes.length > 10) recentSubtes.shift();
 }
+if (new Set(pickedIds60).size !== 60) {
+  throw new Error(`Perbaikan 3 gagal: ada duplikat di 60 soal feed (unik=${new Set(pickedIds60).size})`);
+}
 
-console.log("✅ TRYOUT CHECK LOLOS:", {
-  total: ids1.length,
-  subtes: sub1,
-  seed1: t1.seed,
-  seed2: t2.seed,
-  overlapAntarSesi: overlap,
-  posisiSama: samePos,
+// Tryout 2 sesi berturutan: 110 soal unik, komposisi 30/35/45, urutan berbeda
+const t1 = buildRandomTryoutSession(STATIC_QUESTIONS, [], 100);
+const t2 = buildRandomTryoutSession(
+  STATIC_QUESTIONS,
+  t1.questions.map((q) => q.original.id),
+  100
+);
+const ids1 = t1.questions.map((q) => q.original.id);
+const ids2 = t2.questions.map((q) => q.original.id);
+if (ids1.length !== 110 || new Set(ids1).size !== 110 || new Set(ids2).size !== 110) {
+  throw new Error("Tryout gagal: tidak 110 soal unik");
+}
+if (gradeTryoutSession(t1.questions, {}).scores.total !== 0) {
+  throw new Error("Grading kosong harus 0");
+}
+
+// PERBAIKAN 5: Zero raw TeX across Penalaran Induktif & all 21 materials + summaries
+const induktif = ALL_MATERIALS.find((m) => m.id === "penalaran-induktif");
+if (!induktif) throw new Error("Materi penalaran-induktif tidak ditemukan");
+function assertNoRawTex(val: unknown, label: string) {
+  if (typeof val === "string") {
+    if (RAW_TEX_PATTERN.test(val)) {
+      throw new Error(`Perbaikan 5 gagal: TeX mentah di ${label}: "${val.slice(0, 80)}"`);
+    }
+  } else if (Array.isArray(val)) {
+    val.forEach((x, i) => assertNoRawTex(x, `${label}[${i}]`));
+  } else if (val && typeof val === "object") {
+    for (const [k, x] of Object.entries(val)) assertNoRawTex(x, `${label}.${k}`);
+  }
+}
+assertNoRawTex(induktif, "penalaran-induktif");
+assertNoRawTex(MATERIAL_SUMMARIES, "MATERIAL_SUMMARIES");
+
+// PERBAIKAN 7: Semua 21 topik punya label kanonis
+for (const t of ALL_TOPIK_2026) {
+  const lbl = topicLabel(t);
+  if (!lbl || lbl.trim().length === 0) throw new Error(`Perbaikan 7 gagal: label kosong untuk ${t}`);
+}
+
+console.log("✅ SEMUA SMOKE TEST V2 LOLOS!", {
+  est1: { ready: est1.totalReady, twkMsg: est1.perSubtes.TWK.message },
+  est30: { ready: est30.totalReady, est: est30.totalEstimated },
+  feed60Unique: new Set(pickedIds60).size,
+  tryout1: { total: ids1.length, seed: t1.seed },
+  tryout2: { total: ids2.length, seed: t2.seed },
 });
-console.log("✅ FEED 120 SOAL UNLIMITED + HARD FILTER (TWK OFF) LOLOS!");

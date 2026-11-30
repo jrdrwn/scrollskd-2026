@@ -1,5 +1,6 @@
 "use client";
 
+import { topicLabel } from "@/types/syllabus";
 import React, { useState } from "react";
 import {
   AlertTriangle,
@@ -191,7 +192,7 @@ export function ContentControlPanel({
               }`}
             >
               {mode === "focus" && !isMuted && <Star className="w-3 h-3 fill-amber-400 text-amber-400" />}
-              <span>{t}</span>
+              <span>{topicLabel(t)}</span>
             </button>
           );
         })}

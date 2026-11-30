@@ -1,5 +1,6 @@
 "use client";
 
+import { topicLabel } from "@/types/syllabus";
 import React from "react";
 import Link from "next/link";
 import { BookOpen, CheckCircle2, Lightbulb, Sparkles, X, AlertTriangle, ArrowRight } from "lucide-react";
@@ -151,7 +152,7 @@ export function ExplanationSheet({
             <span>Baca di materi</span>
           </div>
           <p className="text-sm font-semibold text-[var(--text)]">
-            {materi?.judul ?? question.topik}
+            {topicLabel(question.topik)}
           </p>
           <p className="text-xs text-[var(--text-muted)] mt-0.5 mb-3">
             Bab: {bab?.subjudul ?? question.babMateriId}

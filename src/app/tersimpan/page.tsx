@@ -1,5 +1,6 @@
 "use client";
 
+import { topicLabel } from "@/types/syllabus";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -165,7 +166,7 @@ export default function TersimpanPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 text-[11px]">
                         <span className={`font-bold ${SUBTES_STYLE[q.subtes].text}`}>{q.subtes}</span>
-                        <span className="text-[var(--text-muted)] truncate">• {q.topik}</span>
+                        <span className="text-[var(--text-muted)] truncate">• {topicLabel(q.topik)}</span>
                       </div>
                       <p className="text-xs text-[var(--text)] line-clamp-2 mt-1">{q.pertanyaan}</p>
                     </div>
@@ -202,7 +203,7 @@ export default function TersimpanPage() {
                         <BookOpen className="w-3.5 h-3.5 text-[var(--accent)]" />
                         <span className="font-bold truncate">{m.judul}</span>
                       </div>
-                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5">{m.topik}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5">{topicLabel(m.topik)}</p>
                     </Link>
                     <button
                       onClick={() => toggleMaterialBookmark(id)}
@@ -240,7 +241,7 @@ export default function TersimpanPage() {
                         href={`/belajar/${h.materiId}#bab-${h.babId}`}
                         className="text-[var(--accent)] underline"
                       >
-                        {m?.topik ?? h.materiId} →
+                        {m ? topicLabel(m.topik) : h.materiId} →
                       </Link>
                       <button onClick={() => removeHighlight(h.id)} className="text-rose-400">
                         Hapus
@@ -282,7 +283,7 @@ export default function TersimpanPage() {
                 >
                   <div className="flex items-center justify-between text-[11px]">
                     <span className={`font-bold ${SUBTES_STYLE[q.subtes].text}`}>
-                      {q.subtes} • {q.topik}
+                      {q.subtes} • {topicLabel(q.topik)}
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 font-bold">
                       {rec.wrongCount}× keliru

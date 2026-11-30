@@ -59,10 +59,12 @@ export interface TopikMeta {
   subtes: Subtes;
   kelompok?: "Verbal" | "Numerik" | "Figural";
   labelPendek: string;
+  /** Label tampilan kanonis — satu-satunya nama topik yang boleh tampil di UI. */
+  label: string;
   bobotUjian: number; // perkiraan jumlah soal dari 110 untuk rekomendasi urutan belajar
 }
 
-export const TOPIK_META_LIST: TopikMeta[] = [
+const RAW_TOPIK_META: Omit<TopikMeta, "label">[] = [
   // TWK (30 soal)
   { topik: "Nasionalisme", slug: "nasionalisme", subtes: "TWK", labelPendek: "Nasionalisme", bobotUjian: 6 },
   { topik: "Integritas", slug: "integritas", subtes: "TWK", labelPendek: "Integritas", bobotUjian: 6 },
@@ -90,6 +92,45 @@ export const TOPIK_META_LIST: TopikMeta[] = [
   { topik: "Profesionalisme", slug: "profesionalisme", subtes: "TKP", labelPendek: "Profesionalisme", bobotUjian: 8 },
   { topik: "Anti radikalisme", slug: "anti-radikalisme", subtes: "TKP", labelPendek: "Anti Radikalisme", bobotUjian: 7 },
 ];
+
+/** REGISTRY TOPIK KANONIS: sumber tunggal label topik untuk seluruh halaman. */
+export const TOPIK_LABEL: Record<TopikResmi2026, string> = {
+  Nasionalisme: "Nasionalisme",
+  Integritas: "Integritas",
+  "Bela negara": "Bela Negara",
+  "Empat konsensus kebangsaan": "Empat Konsensus Kebangsaan",
+  "Bahasa Indonesia": "Bahasa Indonesia",
+  Silogisme: "Silogisme",
+  "Penalaran induktif": "Penalaran Induktif",
+  Analitis: "Analitis",
+  Berhitung: "Berhitung",
+  "Deret angka": "Deret Angka",
+  "Perbandingan kuantitatif": "Perbandingan Kuantitatif",
+  "Soal cerita": "Soal Cerita",
+  Serial: "Serial",
+  Analogi: "Analogi",
+  "Penalaran matriks": "Penalaran Matriks",
+  "Pelayanan publik": "Pelayanan Publik",
+  "Jejaring kerja": "Jejaring Kerja",
+  "Sosial budaya": "Sosial Budaya",
+  "Adaptasi terhadap perkembangan teknologi informasi dan komunikasi":
+    "Adaptasi terhadap Perkembangan Teknologi Informasi dan Komunikasi",
+  Profesionalisme: "Profesionalisme",
+  "Anti radikalisme": "Anti Radikalisme",
+};
+
+export const TOPIK_META_LIST: TopikMeta[] = RAW_TOPIK_META.map((m) => ({
+  ...m,
+  label: TOPIK_LABEL[m.topik],
+}));
+
+/** Label tampilan topik dari nama resmi (atau slug). Selalu dari registry. */
+export function topicLabel(topik: string): string {
+  const byName = (TOPIK_LABEL as Record<string, string>)[topik];
+  if (byName) return byName;
+  const bySlug = TOPIK_META_LIST.find((m) => m.slug === topik);
+  return bySlug?.label ?? topik;
+}
 
 export const TOPIK_BY_SLUG: Record<string, TopikMeta> = Object.fromEntries(
   TOPIK_META_LIST.map((m) => [m.slug, m])

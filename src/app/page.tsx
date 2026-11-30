@@ -36,6 +36,7 @@ import {
 } from "@/lib/feed-algorithm";
 import { triggerHaptic } from "@/lib/utils";
 import { QuestionCard } from "@/components/feed/QuestionCard";
+import { RecapCard } from "@/components/feed/RecapCard";
 import { ContentControlPanel } from "@/components/content/ContentControlPanel";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 
@@ -63,7 +64,6 @@ function FeedContent() {
   const [cards, setCards] = useState<FeedCardItem[]>([]);
   const [showControlSheet, setShowControlSheet] = useState(false);
   const [scrollLocked, setScrollLocked] = useState(false);
-  const [sessionStats, setSessionStats] = useState({ answered: 0, scoreSum: 0, maxSum: 0 });
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeCardIndex, setActiveCardIndex] = useState(0);
@@ -72,6 +72,7 @@ function FeedContent() {
   const seedCounterRef = useRef(1);
   const questionCounterRef = useRef(0);
   const recentIdsRef = useRef<string[]>([]);
+  const seenIdsRef = useRef<Set<string>>(new Set());
   const recentSubtesRef = useRef<Subtes[]>([]);
   const sessionStartRef = useRef<number>(Date.now());
   const breakInsertedRef = useRef(false);
@@ -134,6 +135,7 @@ function FeedContent() {
         questionCounterRef.current += 1;
         recentIdsRef.current.push(q.id);
         recentSubtesRef.current.push(q.subtes);
+        seenIdsRef.current.add(q.id);
         batch.push({
           key: `dl-${q.id}-${seedCounterRef.current++}`,
           kind: "question",
@@ -161,6 +163,7 @@ function FeedContent() {
           recentQuestionIds: recentIdsRef.current,
           recentSubtes: recentSubtesRef.current,
           seedOffset: seedCounterRef.current++,
+          seenIds: seenIdsRef.current,
         });
 
         if (!picked) break;
@@ -169,6 +172,7 @@ function FeedContent() {
         recentIdsRef.current.push(picked.question.id);
         if (recentIdsRef.current.length > 30) recentIdsRef.current.shift();
         recentSubtesRef.current.push(picked.question.subtes);
+        seenIdsRef.current.add(picked.question.id);
         if (recentSubtesRef.current.length > 10) recentSubtesRef.current.shift();
 
         batch.push({
@@ -324,6 +328,13 @@ function FeedContent() {
       scrollToNextCard();
     }
   };
+
+  // Penghitung posisi hanya menghitung kartu bertipe "soal"; kartu selingan
+  // (rekap, materi 60 detik, istirahat) tidak mengubah angkanya.
+  const questionPosition = Math.max(
+    1,
+    cards.slice(0, activeCardIndex + 1).filter((c) => c.kind === "question").length
+  );
 
   let runningNumber = 0;
 
@@ -490,65 +501,15 @@ function FeedContent() {
                     setScrollLocked(true);
                     setTimeout(() => setScrollLocked(false), 600);
                   }}
-                  onAnswered={(res) => {
+                  onAnswered={() => {
                     trackTopicShown(card.question!.topik, card.reasonLabel ?? "Feed latihan");
-                    setSessionStats((prev) => ({
-                      answered: prev.answered + 1,
-                      scoreSum: prev.scoreSum + res.score,
-                      maxSum: prev.maxSum + 5,
-                    }));
                   }}
                 />
               );
             }
 
             if (card.kind === "recap") {
-              const acc =
-                sessionStats.maxSum > 0
-                  ? Math.round((sessionStats.scoreSum / sessionStats.maxSum) * 100)
-                  : 0;
-              const estTotal = Math.round((acc / 100) * ATURAN_SKD_2026.skorMaksimalTotal);
-              return (
-                <section
-                  key={card.key}
-                  className="feed-snap-item h-full flex flex-col justify-center items-center px-5 text-center"
-                >
-                  <div className="w-full p-6 rounded-3xl bg-[var(--bg-card)] border border-[var(--border-strong)] space-y-5 shadow-xl">
-                    <div className="w-12 h-12 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center mx-auto">
-                      <Sparkles className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <span className="text-[11px] uppercase tracking-wider font-bold text-[var(--accent)]">
-                        Rekap Mini Sesi Ini
-                      </span>
-                      <h2 className="text-xl font-black mt-1">
-                        {sessionStats.answered} Soal Dikerjakan
-                      </h2>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">Skor Sesi</div>
-                        <div className="text-lg font-black text-emerald-400 mt-0.5">
-                          {sessionStats.scoreSum}/{sessionStats.maxSum || 50}
-                        </div>
-                      </div>
-                      <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]">
-                        <div className="text-[11px] text-[var(--text-muted)]">Estimasi Total</div>
-                        <div className="text-lg font-black text-[var(--accent)] mt-0.5">~{estTotal}/550</div>
-                      </div>
-                    </div>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                      Estimasi dari latihanmu (passing grade umum: TWK 65, TIU 80, TKP 166). Geser terus untuk lanjut belajar!
-                    </p>
-                    <button
-                      onClick={scrollToNextCard}
-                      className="w-full py-3 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-bold text-sm"
-                    >
-                      Lanjut Scroll
-                    </button>
-                  </div>
-                </section>
-              );
+              return <RecapCard key={card.key} onContinue={scrollToNextCard} />;
             }
 
             if (card.kind === "materi-60s" && card.materiId) {
@@ -627,7 +588,7 @@ function FeedContent() {
             <ChevronUp className="w-5 h-5" />
           </button>
           <div className="px-2.5 py-1 rounded-full bg-[var(--bg-card)] border border-[var(--border)] text-[11px] font-mono font-bold text-[var(--text-muted)] shadow-sm">
-            {activeCardIndex + 1} / ∞
+            Soal {questionPosition} / ∞
           </div>
           <button
             type="button"

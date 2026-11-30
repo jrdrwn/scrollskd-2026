@@ -1,5 +1,6 @@
 "use client";
 
+import { topicLabel } from "@/types/syllabus";
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -85,6 +86,7 @@ export function QuestionCard({
 
   const isBookmarked = bookmarkedQuestionIds.includes(question.id);
   const subStyle = SUBTES_STYLE[question.subtes];
+  const topikLabel = topicLabel(question.topik);
   const fonts = FONT_MAP[settings.fontSize];
 
   const flashToast = (msg: string) => {
@@ -138,7 +140,7 @@ export function QuestionCard({
           ? "Aku jawab benar (+5)!"
           : "Soal ini lumayan mengecoh!"
       : "Coba kerjakan soal SKD 2026 ini:";
-    const shareText = `[ScrollSKD 2026 • ${question.subtes} - ${question.topik}]\n${question.pertanyaan.slice(0, 140)}...\n\n${scoreLine}\n${url}`;
+    const shareText = `[ScrollSKD 2026 • ${question.subtes} - ${topikLabel}]\n${question.pertanyaan.slice(0, 140)}...\n\n${scoreLine}\n${url}`;
 
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
@@ -232,7 +234,7 @@ export function QuestionCard({
               {question.subtes}
             </span>
             <span className="text-xs font-semibold text-[var(--text-muted)] truncate">
-              {question.topik}
+              {topikLabel}
             </span>
           </div>
 
@@ -279,7 +281,7 @@ export function QuestionCard({
                     onClick={() => {
                       boostTopicAndType(question.topik, question.tipeInteraksi, -1);
                       setShowReasonPopup(false);
-                      flashToast(`Topik ${question.topik} dikurangi`);
+                      flashToast(`Topik ${topikLabel} dikurangi`);
                     }}
                     className="px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)] font-semibold"
                   >
@@ -290,7 +292,7 @@ export function QuestionCard({
                     onClick={() => {
                       muteTopicFor7Days(question.topik);
                       setShowReasonPopup(false);
-                      flashToast(`${question.topik} disembunyikan 7 hari`);
+                      flashToast(`${topikLabel} disembunyikan 7 hari`);
                     }}
                     className="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 font-semibold"
                   >
@@ -335,7 +337,7 @@ export function QuestionCard({
             <div className="flex items-center gap-2 text-amber-200">
               <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />
               <span>
-                Sudah {topicWrongCount}× keliru di <strong>{question.topik}</strong>. Baca materinya dulu yuk!
+                Sudah {topicWrongCount}× keliru di <strong>{topikLabel}</strong>. Baca materinya dulu yuk!
               </span>
             </div>
             <span className="font-bold text-amber-400 shrink-0">Baca →</span>
@@ -498,7 +500,7 @@ export function QuestionCard({
               onClick={() => {
                 boostTopicAndType(question.topik, question.tipeInteraksi, 1);
                 setShowActionMenu(false);
-                flashToast(`Memperbanyak ${question.topik}`);
+                flashToast(`Memperbanyak ${topikLabel}`);
               }}
               className="w-full p-3 rounded-xl bg-[var(--bg-subtle)] text-left text-sm flex items-center gap-3"
             >
@@ -508,7 +510,7 @@ export function QuestionCard({
               onClick={() => {
                 boostTopicAndType(question.topik, question.tipeInteraksi, -1);
                 setShowActionMenu(false);
-                flashToast(`Mengurangi ${question.topik}`);
+                flashToast(`Mengurangi ${topikLabel}`);
               }}
               className="w-full p-3 rounded-xl bg-[var(--bg-subtle)] text-left text-sm flex items-center gap-3"
             >
@@ -518,7 +520,7 @@ export function QuestionCard({
               onClick={() => {
                 muteTopicFor7Days(question.topik);
                 setShowActionMenu(false);
-                flashToast(`Topik ${question.topik} disembunyikan 7 hari`);
+                flashToast(`Topik ${topikLabel} disembunyikan 7 hari`);
               }}
               className="w-full p-3 rounded-xl bg-rose-500/10 text-rose-300 text-left text-sm flex items-center gap-3"
             >

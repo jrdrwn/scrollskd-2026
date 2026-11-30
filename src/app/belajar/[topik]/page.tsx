@@ -1,5 +1,6 @@
 "use client";
 
+import { topicLabel } from "@/types/syllabus";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -195,7 +196,7 @@ export default function MaterialReaderPage() {
               {materi.subtes}
             </span>
             <span className="text-xs text-[var(--text-muted)]">
-              ~{materi.estimasiMenitBaca} menit baca
+              {topicLabel(materi.topik)} • ~{materi.estimasiMenitBaca} menit baca
             </span>
           </div>
           <h1 className="text-2xl font-black leading-tight">{materi.judul}</h1>
@@ -575,7 +576,7 @@ export default function MaterialReaderPage() {
             >
               <span className="inline-flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-[var(--accent)]" />
-                Materi berikutnya: {nextMateri.topik}
+                Materi berikutnya: {topicLabel(nextMateri.topik)}
               </span>
               <ArrowRight className="w-4 h-4" />
             </Link>

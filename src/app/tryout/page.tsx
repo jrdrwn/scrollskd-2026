@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -16,12 +16,14 @@ import {
   X,
 } from "lucide-react";
 import { STATIC_QUESTIONS, QUESTION_BY_ID } from "@/data/soal";
-import { ATURAN_SKD_2026 } from "@/types/syllabus";
+import { ATURAN_SKD_2026, topicLabel } from "@/types/syllabus";
 import type { OpsiHuruf, PilihanGandaQuestion } from "@/types/question";
 import { useAppStore, type TryoutHistoryItem } from "@/store/useAppStore";
 import {
   buildRandomTryoutSession,
+  getTryoutPoolInfo,
   gradeTryoutSession,
+  reconstructPrepared,
   type PreparedTryoutQuestion,
   type TryoutSession,
 } from "@/lib/tryout-engine";
@@ -29,11 +31,14 @@ import { formatDuration, SUBTES_STYLE } from "@/lib/utils";
 import { FiguralCellSvg, FiguralRenderer } from "@/components/figural/FiguralRenderer";
 import { ExplanationSheet } from "@/components/feed/ExplanationSheet";
 import { RichText } from "@/components/ui/RichText";
+import { useTryoutGuard } from "@/store/useTryoutGuard";
 
 const LETTERS: OpsiHuruf[] = ["A", "B", "C", "D", "E"];
 
 export default function TryoutPage() {
-  const { tryoutHistory, addTryoutResult } = useAppStore();
+  const { tryoutHistory, addTryoutResult, tryoutDraft, saveTryoutDraft, clearTryoutDraft } =
+    useAppStore();
+  const setGuard = useTryoutGuard((st) => st.setGuard);
 
   const [durasi, setDurasi] = useState<100 | 130>(100);
   const [session, setSession] = useState<TryoutSession | null>(null);
@@ -55,10 +60,51 @@ export default function TryoutPage() {
     chosen?: OpsiHuruf;
   } | null>(null);
 
-  const staticPgCount = useMemo(
-    () => STATIC_QUESTIONS.filter((q) => q.tipeInteraksi === "pilihan-ganda").length,
-    []
-  );
+  const poolInfo = useMemo(() => getTryoutPoolInfo(STATIC_QUESTIONS), []);
+
+  // Snapshot terbaru untuk menyimpan sesi (dibaca lewat ref agar fungsi simpan stabil).
+  const latestRef = useRef({ session, answers, flagged, currentIdx, secondsLeft, startedAt });
+  latestRef.current = { session, answers, flagged, currentIdx, secondsLeft, startedAt };
+
+  const persistDraft = useCallback(() => {
+    const L = latestRef.current;
+    if (!L.session) return;
+    const optionOrders: Record<string, OpsiHuruf[]> = {};
+    for (const q of L.session.questions) optionOrders[q.original.id] = q.optionOrder;
+    saveTryoutDraft({
+      seed: L.session.seed,
+      durasiMenit: L.session.durasiMenit,
+      questionIds: L.session.questions.map((q) => q.original.id),
+      optionOrders,
+      answers: L.answers,
+      flagged: Array.from(L.flagged),
+      currentIdx: L.currentIdx,
+      secondsLeft: L.secondsLeft,
+      startedAt: L.startedAt,
+      savedAt: Date.now(),
+      isLimitedBank: L.session.isLimitedBank,
+    });
+  }, [saveTryoutDraft]);
+
+  // Penjaga navigasi + simpan otomatis berkala selama tryout berjalan.
+  useEffect(() => {
+    if (!session) {
+      setGuard(false, null);
+      return;
+    }
+    setGuard(true, persistDraft);
+    persistDraft();
+    const iv = setInterval(persistDraft, 10000);
+    return () => {
+      clearInterval(iv);
+      setGuard(false, null);
+    };
+  }, [session, persistDraft, setGuard]);
+
+  // Simpan juga setiap jawaban / nomor / tanda ragu berubah.
+  useEffect(() => {
+    if (session) persistDraft();
+  }, [answers, flagged, currentIdx, session, persistDraft]);
 
   // Countdown timer during active tryout
   useEffect(() => {
@@ -85,8 +131,36 @@ export default function TryoutPage() {
     setShowFinishConfirm(false);
   };
 
+  const resumeDraft = () => {
+    if (!tryoutDraft) return;
+    const prepared = reconstructPrepared(
+      tryoutDraft.questionIds,
+      tryoutDraft.optionOrders,
+      QUESTION_BY_ID
+    );
+    if (prepared.length === 0) {
+      clearTryoutDraft();
+      return;
+    }
+    setSession({
+      seed: tryoutDraft.seed,
+      durasiMenit: tryoutDraft.durasiMenit,
+      questions: prepared,
+      isLimitedBank: tryoutDraft.isLimitedBank,
+    });
+    setAnswers(tryoutDraft.answers);
+    setFlagged(new Set(tryoutDraft.flagged));
+    setCurrentIdx(Math.min(tryoutDraft.currentIdx, prepared.length - 1));
+    setSecondsLeft(tryoutDraft.secondsLeft);
+    // Waktu berhenti saat tryout ditinggalkan: geser startedAt agar rata-rata detik/soal tetap wajar.
+    setStartedAt(Date.now() - (tryoutDraft.durasiMenit * 60 - tryoutDraft.secondsLeft) * 1000);
+    setViewingResult(null);
+    setShowFinishConfirm(false);
+  };
+
   const finishTryout = () => {
     if (!session) return;
+    clearTryoutDraft();
     const finishedAt = Date.now();
     const elapsedSecs = Math.max(1, Math.round((finishedAt - startedAt) / 1000));
     const { scores, lulusUmum } = gradeTryoutSession(session.questions, answers);
@@ -162,8 +236,8 @@ export default function TryoutPage() {
     const subStyle = SUBTES_STYLE[q.subtes];
 
     return (
-      <div className="fixed inset-0 z-40 bg-[var(--bg)] flex justify-center">
-        <div className="w-full max-w-6xl h-dvh flex flex-col border-x border-[var(--border)]">
+      <div className="flex-1 min-h-0 bg-[var(--bg)] flex justify-center">
+        <div className="w-full max-w-6xl h-full flex flex-col border-x border-[var(--border)]">
           {/* CAT Header */}
           <header className="px-4 py-3 bg-[var(--bg-card)] border-b border-[var(--border)] flex items-center justify-between gap-2">
             <div>
@@ -530,7 +604,7 @@ export default function TryoutPage() {
                     <div className="flex items-center gap-1.5 text-[11px]">
                       <span className="font-bold">#{idx + 1}</span>
                       <span className={SUBTES_STYLE[q.subtes].text}>{q.subtes}</span>
-                      <span className="text-[var(--text-muted)] truncate">• {q.topik}</span>
+                      <span className="text-[var(--text-muted)] truncate">• {topicLabel(q.topik)}</span>
                     </div>
                     <p className="text-xs text-[var(--text)] truncate mt-0.5">{q.pertanyaan}</p>
                   </div>
@@ -596,6 +670,32 @@ export default function TryoutPage() {
         </p>
       </header>
 
+      {tryoutDraft && (
+        <div className="p-4 rounded-3xl bg-[var(--accent-soft)] border border-[var(--accent-border)] space-y-3">
+          <div>
+            <div className="text-sm font-black">Tryout belum selesai</div>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              {Object.keys(tryoutDraft.answers).length} dari {tryoutDraft.questionIds.length} soal terjawab • sisa waktu{" "}
+              {formatDuration(tryoutDraft.secondsLeft)}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={resumeDraft}
+              className="flex-1 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-bold text-sm"
+            >
+              Lanjutkan Tryout
+            </button>
+            <button
+              onClick={clearTryoutDraft}
+              className="px-4 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border)] text-xs font-semibold"
+            >
+              Buang
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="p-4 rounded-3xl bg-[var(--bg-card)] border border-[var(--border)] space-y-4">
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="p-2.5 rounded-2xl bg-[var(--bg-subtle)]">
@@ -615,10 +715,13 @@ export default function TryoutPage() {
           </div>
         </div>
 
-        {staticPgCount < 110 && (
+        {poolInfo.limited && (
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs text-amber-200">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <span>Tryout latihan dari bank soal yang tersedia, bukan 110 soal unik.</span>
+            <span>
+              Bank soal belum cukup untuk 110 soal unik (
+              {poolInfo.short.map((x) => `${x.subtes} ${x.have}/${x.need}`).join(", ")}). Tryout hanya berisi soal yang tersedia dan tidak mengulang soal untuk menambal jumlahnya.
+            </span>
           </div>
         )}
 

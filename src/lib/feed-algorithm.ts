@@ -1,3 +1,4 @@
+import { topicLabel } from "@/types/syllabus";
 import type { Question, TingkatKesulitan, TipeInteraksi } from "@/types/question";
 import { ALL_TOPIK_2026, type Subtes, type TopikResmi2026 } from "@/types/syllabus";
 import type { AnswerRecord, ContentFilterConfig, WrongQueueItem } from "@/store/useAppStore";
@@ -24,6 +25,11 @@ export interface FeedGenerationContext {
   recentQuestionIds: string[];
   recentSubtes: Subtes[];
   seedOffset: number;
+  /**
+   * Id soal yang sudah tampil di sesi feed ini. Soal tidak boleh tampil lagi sebelum seluruh
+   * soal untuk filter aktif habis terputar; set ini dikosongkan otomatis untuk putaran baru.
+   */
+  seenIds?: Set<string>;
 }
 
 export function getTopicAccuracyMap(answersById: Record<string, AnswerRecord>) {
@@ -104,7 +110,20 @@ export function pickNextFeedQuestion(
     seedOffset,
   } = ctx;
 
-  const { eligible } = filterEligibleBank(ctx);
+  const { eligible: allEligible } = filterEligibleBank(ctx);
+
+  // Anti-duplikat: sembunyikan soal yang sudah tampil di sesi ini. Bila semua sudah tampil
+  // untuk filter aktif, mulai putaran baru (urutan acak berbeda).
+  let eligible = allEligible;
+  if (ctx.seenIds) {
+    const unseen = allEligible.filter((q) => !ctx.seenIds!.has(q.id));
+    if (unseen.length === 0 && allEligible.length > 0) {
+      ctx.seenIds.clear();
+      eligible = allEligible;
+    } else {
+      eligible = unseen;
+    }
+  }
   const lastId = recentQuestionIds[recentQuestionIds.length - 1];
   const lastTwoSameSubtes =
     recentSubtes.length >= 2 &&
@@ -156,7 +175,7 @@ export function pickNextFeedQuestion(
       return {
         question: gen,
         reasonLabel: "Varian baru prosedural",
-        reasonDetail: `Soal ${gen.topik} ini dibuat segar sesuai pengaturan filter kontenmu agar feed tidak pernah habis.`,
+        reasonDetail: `Soal ${topicLabel(gen.topik)} ini dibuat segar sesuai pengaturan filter kontenmu agar feed tidak pernah habis.`,
       };
     }
   }
@@ -189,15 +208,15 @@ export function pickNextFeedQuestion(
     if (config.topicModes[q.topik] === "focus") {
       w *= 3.2;
       reasonLabel = "Topik fokus pilihanmu";
-      reasonDetail = `Kamu menandai ${q.topik} sebagai topik fokus di panel Atur Konten.`;
+      reasonDetail = `Kamu menandai ${topicLabel(q.topik)} sebagai topik fokus di panel Atur Konten.`;
     }
 
     // Weak topic boost (<60% accuracy with min 5 attempts)
     const tStat = accMap.get(q.topik);
     if (tStat && tStat.attempts >= 5 && tStat.accuracy < 60) {
       w *= 2.4;
-      reasonLabel = `Akurasi ${q.topik} kamu ${tStat.accuracy}%`;
-      reasonDetail = `Algoritma memperbanyak topik ${q.topik} karena akurasimu masih di bawah 60% dari ${tStat.attempts} percobaan.`;
+      reasonLabel = `Akurasi ${topicLabel(q.topik)} kamu ${tStat.accuracy}%`;
+      reasonDetail = `Algoritma memperbanyak topik ${topicLabel(q.topik)} karena akurasimu masih di bawah 60% dari ${tStat.attempts} percobaan.`;
     }
 
     // Gradual difficulty mode
@@ -218,7 +237,7 @@ export function pickNextFeedQuestion(
     w *= Math.pow(1.45, tBoost + typeBoost);
     if (tBoost > 0.5) {
       reasonLabel = "Diperbanyak atas pilihanmu";
-      reasonDetail = `Kamu memilih "Perbanyak seperti ini" untuk topik ${q.topik}.`;
+      reasonDetail = `Kamu memilih "Perbanyak seperti ini" untuk topik ${topicLabel(q.topik)}.`;
     }
 
     // Downweight recently seen questions so feed feels fresh

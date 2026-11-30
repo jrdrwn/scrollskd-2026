@@ -1,6 +1,8 @@
 import { ALL_TOPIK_2026, TOPIK_BY_NAME } from "../src/types/syllabus";
 import { ALL_MATERIALS } from "../data/materi";
 import { STATIC_QUESTIONS } from "../data/soal";
+import { RAW_TEX_PATTERN } from "../src/lib/tex";
+import { questionContentKey } from "../src/lib/question-key";
 
 const FORBIDDEN_2024_TERMS = [
   "pilar negara",
@@ -81,18 +83,38 @@ function main() {
     }
   }
 
-  // 2. Validate Questions
+  // 2. Validate Questions + Duplicate & Raw TeX Audit (v2)
   const qIds = new Set<string>();
+  const qContentKeys = new Set<string>();
   const subtesCount = { TWK: 0, TIU: 0, TKP: 0 };
   const diffCount = { mudah: 0, sedang: 0, sulit: 0, HOTS: 0 };
   const typeCount: Record<string, number> = {};
   const topicCount: Record<string, number> = {};
+
+  function scanRawTex(val: unknown, path: string) {
+    if (typeof val === "string") {
+      if (RAW_TEX_PATTERN.test(val)) {
+        errors.push(`Notasi TeX mentah terdeteksi di ${path}: "${val.slice(0, 80)}"`);
+      }
+    } else if (Array.isArray(val)) {
+      val.forEach((x, i) => scanRawTex(x, `${path}[${i}]`));
+    } else if (val && typeof val === "object") {
+      for (const [k, x] of Object.entries(val)) scanRawTex(x, `${path}.${k}`);
+    }
+  }
+  scanRawTex(ALL_MATERIALS, "ALL_MATERIALS");
+  scanRawTex(STATIC_QUESTIONS, "STATIC_QUESTIONS");
 
   for (const q of STATIC_QUESTIONS) {
     if (qIds.has(q.id)) {
       errors.push(`ID soal duplikat: ${q.id}`);
     }
     qIds.add(q.id);
+    const ck = questionContentKey(q);
+    if (qContentKeys.has(ck)) {
+      errors.push(`Isi soal duplikat terdeteksi: ${q.id}`);
+    }
+    qContentKeys.add(ck);
 
     if (!(ALL_TOPIK_2026 as readonly string[]).includes(q.topik)) {
       errors.push(`Soal ${q.id} topik tidak valid: "${q.topik}".`);

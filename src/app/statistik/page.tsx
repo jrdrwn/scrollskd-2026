@@ -19,6 +19,7 @@ import {
 } from "@/types/syllabus";
 import { computeCurrentStreak, useAppStore } from "@/store/useAppStore";
 import { SUBTES_STYLE } from "@/lib/utils";
+import { computeProgressSummary, computeScoreEstimate } from "@/lib/estimate";
 
 export default function StatistikPage() {
   const {
@@ -36,33 +37,27 @@ export default function StatistikPage() {
   const currentStreak = useMemo(() => computeCurrentStreak(dailyActivity), [dailyActivity]);
   const completedSet = useMemo(() => new Set(completedMaterialIds), [completedMaterialIds]);
 
-  // Subtes estimated scores from recent practice
-  const subtesEst = useMemo(() => {
-    const acc: Record<Subtes, { scoreSum: number; maxSum: number; count: number; secs: number }> = {
-      TWK: { scoreSum: 0, maxSum: 0, count: 0, secs: 0 },
-      TIU: { scoreSum: 0, maxSum: 0, count: 0, secs: 0 },
-      TKP: { scoreSum: 0, maxSum: 0, count: 0, secs: 0 },
+  // Estimasi skor: hanya tampil bila datanya cukup (lihat src/lib/estimate.ts)
+  const estimate = useMemo(() => computeScoreEstimate(answersById), [answersById]);
+  const summary = useMemo(
+    () => computeProgressSummary({ totalAnswered, xp, answersById }),
+    [totalAnswered, xp, answersById]
+  );
+  const avgSecBySubtes = useMemo(() => {
+    const acc: Record<Subtes, { secs: number; count: number }> = {
+      TWK: { secs: 0, count: 0 },
+      TIU: { secs: 0, count: 0 },
+      TKP: { secs: 0, count: 0 },
     };
     for (const r of Object.values(answersById)) {
-      acc[r.subtes].scoreSum += r.lastScore;
-      acc[r.subtes].maxSum += 5;
-      acc[r.subtes].count += r.attempts;
       acc[r.subtes].secs += r.totalSeconds;
+      acc[r.subtes].count += r.attempts;
     }
-    return (["TWK", "TIU", "TKP"] as Subtes[]).map((s) => {
-      const cfg = ATURAN_SKD_2026.subtes[s];
-      const ratio = acc[s].maxSum > 0 ? acc[s].scoreSum / acc[s].maxSum : 0;
-      const estimated = Math.round(ratio * cfg.skorMaksimal);
-      const avgSec = acc[s].count > 0 ? Math.round(acc[s].secs / acc[s].count) : 0;
-      return {
-        subtes: s,
-        estimated,
-        pg: cfg.passingGrade,
-        max: cfg.skorMaksimal,
-        avgSec,
-        hasData: acc[s].count > 0,
-      };
-    });
+    return {
+      TWK: acc.TWK.count > 0 ? Math.round(acc.TWK.secs / acc.TWK.count) : 0,
+      TIU: acc.TIU.count > 0 ? Math.round(acc.TIU.secs / acc.TIU.count) : 0,
+      TKP: acc.TKP.count > 0 ? Math.round(acc.TKP.secs / acc.TKP.count) : 0,
+    } as Record<Subtes, number>;
   }, [answersById]);
 
   // Topic stats across all 21 official 2026 topics
@@ -166,7 +161,7 @@ export default function StatistikPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-2 pt-1">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
           <div className="p-2.5 rounded-2xl bg-[var(--bg-subtle)] text-center">
             <div className="text-[10px] text-[var(--text-muted)]">Rekor Tryout</div>
             <div className="text-base font-black text-emerald-400">{bestTryout || "—"}</div>
@@ -181,10 +176,14 @@ export default function StatistikPage() {
             <div className="text-[10px] text-[var(--text-muted)]">Total Soal</div>
             <div className="text-base font-black">{totalAnswered}</div>
           </div>
+          <div className="p-2.5 rounded-2xl bg-[var(--bg-subtle)] text-center">
+            <div className="text-[10px] text-[var(--text-muted)]">Jawaban Tepat</div>
+            <div className="text-base font-black text-emerald-400">{summary.correct}</div>
+          </div>
         </div>
       </section>
 
-      {/* 3 Passing Grade Progress Bars (Estimasi dari latihan) */}
+      {/* Estimasi Menuju Passing Grade (hanya tampil bila data cukup) */}
       <section className="p-4 rounded-3xl bg-[var(--bg-card)] border border-[var(--border)] space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold">Estimasi Menuju Passing Grade</h2>
@@ -192,22 +191,55 @@ export default function StatistikPage() {
             estimasi dari latihan
           </span>
         </div>
+
+        {estimate.totalReady && estimate.totalEstimated !== null ? (
+          <div className="p-3 rounded-2xl bg-[var(--bg-subtle)]">
+            <div className="text-lg font-black text-[var(--accent)]">
+              ~{estimate.totalEstimated}/{ATURAN_SKD_2026.skorMaksimalTotal}
+              <span className="ml-1.5 text-xs font-medium text-[var(--text-muted)]">
+                · dari {estimate.totalAnswered} soal terjawab
+              </span>
+            </div>
+            <p className="text-[11px] text-[var(--text-muted)] mt-1">
+              Perkiraan dari latihanmu, bukan jaminan skor ujian.
+            </p>
+          </div>
+        ) : (
+          <p className="p-3 rounded-2xl bg-[var(--bg-subtle)] text-xs text-[var(--text-muted)] leading-relaxed">
+            {estimate.totalMessage}
+          </p>
+        )}
+
         <div className="space-y-3">
-          {subtesEst.map((item) => {
+          {(["TWK", "TIU", "TKP"] as Subtes[]).map((s) => {
+            const item = estimate.perSubtes[s];
+            if (!item.ready || item.estimated === null) {
+              return (
+                <div key={s} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className={`font-bold ${SUBTES_STYLE[s].text}`}>{s}</span>
+                    <span className="font-mono text-[var(--text-muted)]">
+                      {item.answered}/10 soal
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[var(--text-muted)]">{item.message}</p>
+                </div>
+              );
+            }
             const pct = Math.min(100, Math.round((item.estimated / item.max) * 100));
-            const pgPct = Math.round((item.pg / item.max) * 100);
-            const abovePg = item.estimated >= item.pg;
+            const pgPct = Math.round((item.passingGrade / item.max) * 100);
+            const abovePg = item.estimated >= item.passingGrade;
             return (
-              <div key={item.subtes} className="space-y-1">
+              <div key={s} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className={`font-bold ${SUBTES_STYLE[item.subtes].text}`}>
-                    {item.subtes}{" "}
+                  <span className={`font-bold ${SUBTES_STYLE[s].text}`}>
+                    {s}{" "}
                     <span className="text-[var(--text-muted)] font-normal">
-                      ({item.avgSec} dtk/soal)
+                      ({avgSecBySubtes[s]} dtk/soal • {item.answered} soal)
                     </span>
                   </span>
                   <span className="font-mono font-bold">
-                    {item.hasData ? item.estimated : 0} / PG {item.pg}{" "}
+                    ~{item.estimated} / PG {item.passingGrade}{" "}
                     <span className={abovePg ? "text-emerald-400" : "text-amber-400"}>
                       (maks {item.max})
                     </span>
@@ -215,11 +247,11 @@ export default function StatistikPage() {
                 </div>
                 <div className="relative h-2.5 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                   <div
-                    className={`h-full ${SUBTES_STYLE[item.subtes].bar} transition-all`}
+                    className={`h-full ${SUBTES_STYLE[s].bar} transition-all`}
                     style={{ width: `${pct}%` }}
                   />
                   <div
-                    title={`Passing Grade ${item.pg}`}
+                    title={`Passing Grade ${item.passingGrade}`}
                     className="absolute top-0 bottom-0 w-0.5 bg-white/90"
                     style={{ left: `${pgPct}%` }}
                   />
@@ -269,7 +301,7 @@ export default function StatistikPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs">
                   <span className={`font-bold ${SUBTES_STYLE[t.subtes].text}`}>{t.subtes}</span>
-                  <span className="font-bold truncate">{t.topik}</span>
+                  <span className="font-bold truncate">{t.label}</span>
                 </div>
                 <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                   {t.accuracy !== null ? `Akurasi ${t.accuracy}% (${t.attempts} soal)` : "Belum dikerjakan"} •{" "}
@@ -371,7 +403,7 @@ export default function StatistikPage() {
                     <span className={`text-[10px] font-bold mr-1.5 ${SUBTES_STYLE[r.subtes].text}`}>
                       {r.subtes}
                     </span>
-                    <span className="font-medium">{r.topik}</span>
+                    <span className="font-medium">{r.label}</span>
                     {r.attempts > 0 && (
                       <span className="block text-[10px] text-[var(--text-muted)]">
                         {r.attempts} soal • ~{r.avgSec} dtk

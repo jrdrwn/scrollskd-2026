@@ -77,6 +77,22 @@ export interface MaterialHighlight {
   createdAt: number;
 }
 
+/** Sesi tryout yang belum selesai (bisa dilanjutkan dari halaman Tryout). */
+export interface TryoutDraft {
+  seed: number;
+  durasiMenit: 100 | 130;
+  questionIds: string[];
+  optionOrders: Record<string, OpsiHuruf[]>;
+  answers: Record<string, OpsiHuruf>;
+  flagged: string[];
+  currentIdx: number;
+  /** Sisa waktu (detik) saat terakhir disimpan; waktu berhenti selama tryout ditinggalkan. */
+  secondsLeft: number;
+  startedAt: number;
+  savedAt: number;
+  isLimitedBank: boolean;
+}
+
 export interface AppSettings {
   theme: "dark" | "light" | "sepia";
   hapticsEnabled: boolean;
@@ -143,8 +159,9 @@ interface AppState {
   typeWeightBoosts: Record<string, number>;
   weeklyTopicShown: Record<string, { count: number; reason: string; weekKey: string }>;
 
-  // Tryout history
+  // Tryout history + sesi belum selesai
   tryoutHistory: TryoutHistoryItem[];
+  tryoutDraft: TryoutDraft | null;
 
   // Settings
   settings: AppSettings;
@@ -176,6 +193,8 @@ interface AppState {
   resetAlgorithm: () => void;
   trackTopicShown: (topik: TopikResmi2026, reason: string) => void;
   addTryoutResult: (item: TryoutHistoryItem) => void;
+  saveTryoutDraft: (draft: TryoutDraft) => void;
+  clearTryoutDraft: () => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   exportProgressJson: () => string;
   importProgressJson: (raw: string) => { ok: boolean; error?: string };
@@ -250,6 +269,7 @@ export const useAppStore = create<AppState>()(
       typeWeightBoosts: {},
       weeklyTopicShown: {},
       tryoutHistory: [],
+      tryoutDraft: null,
       settings: DEFAULT_SETTINGS,
 
       recordAnswer: ({ questionId, subtes, topik, score, secondsSpent }) => {
@@ -599,6 +619,14 @@ export const useAppStore = create<AppState>()(
         set({ tryoutHistory: [item, ...get().tryoutHistory] });
       },
 
+      saveTryoutDraft: (draft) => {
+        set({ tryoutDraft: draft });
+      },
+
+      clearTryoutDraft: () => {
+        set({ tryoutDraft: null });
+      },
+
       updateSettings: (patch) => {
         set({ settings: { ...get().settings, ...patch } });
       },
@@ -677,13 +705,19 @@ export const useAppStore = create<AppState>()(
           typeWeightBoosts: {},
           weeklyTopicShown: {},
           tryoutHistory: [],
+          tryoutDraft: null,
           settings: { ...DEFAULT_SETTINGS, onboardingDone: true },
         });
       },
     }),
     {
       name: "scrollskd-2026-storage",
-      version: 1,
+      version: 2,
+      // v1 -> v2: hanya menambah field baru (tryoutDraft). Seluruh data lama dipertahankan apa adanya.
+      migrate: (persisted) => {
+        const old = (persisted ?? {}) as Record<string, unknown>;
+        return { ...old, tryoutDraft: old.tryoutDraft ?? null } as unknown as AppState;
+      },
     }
   )
 );

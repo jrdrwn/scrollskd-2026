@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Award,
   BarChart3,
@@ -26,6 +26,7 @@ import {
   type BeforeInstallPromptEvent,
 } from "@/lib/pwa-install";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { useTryoutGuard } from "@/store/useTryoutGuard";
 
 const NAV_ITEMS = [
   { href: "/", label: "Beranda", icon: Home },
@@ -37,6 +38,26 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const tryoutActive = useTryoutGuard((st) => st.active);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  // Saat tryout berjalan, pindah halaman harus lewat dialog konfirmasi.
+  const guardNav = (e: React.MouseEvent, href: string) => {
+    if (useTryoutGuard.getState().active && !href.startsWith("/tryout")) {
+      e.preventDefault();
+      setPendingHref(href);
+    }
+  };
+
+  const confirmLeaveTryout = () => {
+    const { save, setGuard } = useTryoutGuard.getState();
+    save?.();
+    setGuard(false, null);
+    const target = pendingHref;
+    setPendingHref(null);
+    if (target) router.push(target);
+  };
   const { settings, totalAnswered, xp, dailyActivity, updateSettings, applyPreset } = useAppStore();
 
   const [mounted, setMounted] = useState(false);
@@ -212,7 +233,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <aside className="hidden lg:flex lg:flex-col w-64 shrink-0 bg-[var(--bg-elevated)] border-r border-[var(--border)] p-4 justify-between">
           <div className="space-y-6">
             {/* Brand */}
-            <Link href="/" className="flex items-center gap-2.5 px-2 pt-1">
+            <Link href="/" onClick={(e) => guardNav(e, "/")} className="flex items-center gap-2.5 px-2 pt-1">
               <BrandLogo size={38} className="shrink-0 shadow-xs" />
               <div>
                 <div className="text-base font-black tracking-tight leading-none">ScrollSKD</div>
@@ -230,6 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={(e) => guardNav(e, item.href)}
                     className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-colors ${
                       active
                         ? "bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -244,6 +266,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
               <Link
                 href="/pengaturan"
+                onClick={(e) => guardNav(e, "/pengaturan")}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-colors ${
                   pathname.startsWith("/pengaturan")
                     ? "bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -337,7 +360,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main Content Area */}
         <main
           className={`flex-1 min-h-0 ${
-            isFeedPage ? "overflow-hidden flex flex-col" : "overflow-y-auto"
+            (isFeedPage || tryoutActive) ? "overflow-hidden flex flex-col" : "overflow-y-auto"
           }`}
         >
           {children}
@@ -357,6 +380,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                    onClick={(e) => guardNav(e, item.href)}
                   className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl transition-all ${
                     active
                       ? "text-[var(--text)]"
@@ -383,6 +407,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         )}
       </div>
+
+      {/* DIALOG KONFIRMASI KELUAR TRYOUT */}
+      {pendingHref && (
+        <div className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-xs flex items-center justify-center p-5">
+          <div className="w-full max-w-sm rounded-3xl bg-[var(--bg-card)] border border-[var(--border-strong)] p-5 space-y-4 shadow-2xl">
+            <div className="space-y-1.5">
+              <h3 className="text-base font-bold">Keluar dari tryout?</h3>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                Progres tryout ini akan disimpan sebagai sesi belum selesai. Kamu bisa melanjutkannya dari halaman Tryout.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setPendingHref(null)}
+                className="flex-1 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-bold"
+              >
+                Tetap di tryout
+              </button>
+              <button
+                onClick={confirmLeaveTryout}
+                className="flex-1 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border)] text-xs font-semibold"
+              >
+                Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* POLITE NOTIFICATION DIALOG */}
       {showNotifDialog && (

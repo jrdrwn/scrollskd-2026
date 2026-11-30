@@ -1,5 +1,6 @@
 "use client";
 
+import { topicLabel } from "@/types/syllabus";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -63,6 +64,20 @@ export default function BelajarPage() {
     return { done, total: list.length };
   };
 
+  // Saran materi bila pencarian kosong: topik yang paling sering dilatih, lalu bobot ujian tertinggi.
+  const suggested = useMemo(() => {
+    return [...MATERIAL_SUMMARIES]
+      .sort((a, b) => {
+        const attA = accMap.get(a.topik)?.attempts ?? 0;
+        const attB = accMap.get(b.topik)?.attempts ?? 0;
+        if (attA !== attB) return attB - attA;
+        return (TOPIK_BY_NAME[b.topik]?.bobotUjian ?? 0) - (TOPIK_BY_NAME[a.topik]?.bobotUjian ?? 0);
+      })
+      .slice(0, 4);
+  }, [accMap]);
+
+  const trimmedQuery = query.trim();
+
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6">
       <header className="space-y-1">
@@ -113,7 +128,7 @@ export default function BelajarPage() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari judul, subjudul, pasal, atau rumus..."
+          placeholder="Cari topik, judul materi, atau subjudul bab..."
           className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border)] text-sm"
         />
       </div>
@@ -143,7 +158,7 @@ export default function BelajarPage() {
                       {isWeak ? `Akurasi ${st.accuracy}% — prioritas` : "Bobot ujian tinggi"}
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold mt-1.5">{m.judul}</h3>
+                  <h3 className="text-sm font-bold mt-1.5">{topicLabel(m.topik)}</h3>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5 line-clamp-2">
                     {m.tujuanBelajar}
                   </p>
@@ -177,7 +192,7 @@ export default function BelajarPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="space-y-1 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-sm font-bold">{m.topik}</span>
+                          <span className="text-sm font-bold">{topicLabel(m.topik)}</span>
                           {done && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
                           {saved && <Bookmark className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />}
                         </div>
@@ -208,6 +223,57 @@ export default function BelajarPage() {
           </section>
         );
       })}
+
+      {/* Keadaan kosong: pencarian/filter tanpa hasil */}
+      {filtered.length === 0 && (
+        <section className="p-6 rounded-3xl bg-[var(--bg-card)] border border-[var(--border)] text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--bg-subtle)] text-[var(--text-muted)] flex items-center justify-center mx-auto">
+            <Search className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-base font-bold">
+              {trimmedQuery
+                ? `Tidak ada materi untuk '${trimmedQuery}'`
+                : "Tidak ada materi untuk filter ini"}
+            </h2>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
+              Periksa ejaan atau coba kata yang lebih umum, misalnya nama topik seperti "silogisme" atau "pelayanan publik".
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setSubtesFilter("SEMUA");
+            }}
+            className="px-5 py-2.5 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] font-bold text-xs"
+          >
+            Hapus pencarian
+          </button>
+
+          <div className="pt-3 border-t border-[var(--border)] text-left space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              Materi yang disarankan
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {suggested.map((m) => (
+                <Link
+                  key={m.id}
+                  href={`/belajar/${m.id}`}
+                  className="block p-3 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border)] hover:border-[var(--accent-border)] transition-colors"
+                >
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${SUBTES_STYLE[m.subtes].badge}`}
+                  >
+                    {m.subtes}
+                  </span>
+                  <div className="text-sm font-bold mt-1.5">{topicLabel(m.topik)}</div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
