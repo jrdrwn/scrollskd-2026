@@ -3,12 +3,31 @@
 import React from "react";
 import type { FiguralCellSpec, FiguralElement, FiguralSpec } from "@/types/figural";
 
+function resolveFiguralColor(raw?: string): string {
+  if (!raw) return "currentColor";
+  const norm = raw.trim().toLowerCase();
+  if (
+    norm === "#1e293b" ||
+    norm === "#0f172a" ||
+    norm === "#334155" ||
+    norm === "#000000" ||
+    norm === "#000" ||
+    norm === "black"
+  ) {
+    return "currentColor";
+  }
+  if (norm === "#0f766e") return "var(--figural-teal)";
+  if (norm === "#2563eb") return "var(--figural-blue)";
+  if (norm === "#dc2626") return "var(--figural-red)";
+  return raw;
+}
+
 function renderShape(el: FiguralElement, idx: number, patternId: string) {
   const x = el.x ?? 50;
   const y = el.y ?? 50;
   const scale = el.scale ?? 0.75;
   const rot = el.rotation ?? 0;
-  const stroke = el.color ?? "currentColor";
+  const stroke = resolveFiguralColor(el.color);
   const fillType = el.fill ?? "solid";
 
   let fill = "none";
@@ -118,7 +137,7 @@ export function FiguralCellSvg({
       className={`inline-flex items-center justify-center rounded-xl border ${
         cell.isBlank
           ? "border-dashed border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]"
-          : "border-[var(--border)] bg-[var(--bg-subtle)] text-[var(--text)]"
+          : "border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text)]"
       } ${className}`}
       style={{ width: size, height: size }}
     >

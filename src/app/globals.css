@@ -28,6 +28,9 @@
   --success: #6ea383;
   --scroll-thumb: rgba(230, 228, 223, 0.18);
   --scroll-thumb-hover: rgba(110, 163, 131, 0.55);
+  --figural-teal: #5eead4;
+  --figural-blue: #60a5fa;
+  --figural-red: #f87171;
 }
 
 /* 2. KERTAS HANGAT (Warm Paper Light Mode — Low-Glare Alabaster) */
@@ -47,6 +50,9 @@
   --accent-fg: #ffffff;
   --scroll-thumb: rgba(43, 41, 38, 0.18);
   --scroll-thumb-hover: rgba(63, 112, 88, 0.5);
+  --figural-teal: #0f766e;
+  --figural-blue: #2563eb;
+  --figural-red: #dc2626;
 }
 
 /* 3. SEPIA (Mode Baca Buku / Kindle E-Reader) */
@@ -66,6 +72,9 @@
   --accent-fg: #ffffff;
   --scroll-thumb: rgba(62, 49, 37, 0.22);
   --scroll-thumb-hover: rgba(84, 111, 80, 0.55);
+  --figural-teal: #0f766e;
+  --figural-blue: #1d4ed8;
+  --figural-red: #b91c1c;
 }
 
 /* Global Custom Scrollbar (theme-aware, ultra-clean) */
