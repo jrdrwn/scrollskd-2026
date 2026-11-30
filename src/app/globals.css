@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* 1. GELAP HANGAT (Default — Eye-Friendly Warm Charcoal + Sage) */
+:root {
+  --bg: #181817;
+  --bg-elevated: #1f1f1d;
+  --bg-card: #242421;
+  --bg-subtle: #2d2d29;
+  --border: rgba(235, 232, 224, 0.08);
+  --border-strong: rgba(235, 232, 224, 0.15);
+  --text: #e6e4df;
+  --text-muted: #9c9992;
+  --accent: #6ea383;
+  --accent-hover: #7eb493;
+  --accent-soft: rgba(110, 163, 131, 0.16);
+  --accent-border: rgba(110, 163, 131, 0.42);
+  --accent-fg: #111613;
+  --twk: #6c9bd2;
+  --tiu: #a98fd6;
+  --tkp: #6ea383;
+  --danger: #d47171;
+  --warning: #d4a36a;
+  --success: #6ea383;
+  --scroll-thumb: rgba(230, 228, 223, 0.18);
+  --scroll-thumb-hover: rgba(110, 163, 131, 0.55);
+}
+
+/* 2. KERTAS HANGAT (Warm Paper Light Mode — Low-Glare Alabaster) */
+.light {
+  --bg: #f6f3ec;
+  --bg-elevated: #fcfaf5;
+  --bg-card: #ffffff;
+  --bg-subtle: #ece7dc;
+  --border: rgba(43, 41, 38, 0.09);
+  --border-strong: rgba(43, 41, 38, 0.16);
+  --text: #2b2926;
+  --text-muted: #6f6a62;
+  --accent: #3f7058;
+  --accent-hover: #35604b;
+  --accent-soft: rgba(63, 112, 88, 0.12);
+  --accent-border: rgba(63, 112, 88, 0.35);
+  --accent-fg: #ffffff;
+  --scroll-thumb: rgba(43, 41, 38, 0.18);
+  --scroll-thumb-hover: rgba(63, 112, 88, 0.5);
+}
+
+/* 3. SEPIA (Mode Baca Buku / Kindle E-Reader) */
+.sepia {
+  --bg: #f2e8d5;
+  --bg-elevated: #f8f1e2;
+  --bg-card: #fbf6eb;
+  --bg-subtle: #e7dbc2;
+  --border: rgba(62, 49, 37, 0.11);
+  --border-strong: rgba(62, 49, 37, 0.2);
+  --text: #3b2f23;
+  --text-muted: #75624e;
+  --accent: #546f50;
+  --accent-hover: #475f44;
+  --accent-soft: rgba(84, 111, 80, 0.14);
+  --accent-border: rgba(84, 111, 80, 0.38);
+  --accent-fg: #ffffff;
+  --scroll-thumb: rgba(62, 49, 37, 0.22);
+  --scroll-thumb-hover: rgba(84, 111, 80, 0.55);
+}
+
+/* Global Custom Scrollbar (theme-aware, ultra-clean) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-hover);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Prevent sudden zoom on mobile inputs */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+/* Scroll-snap feed */
+.feed-container {
+  scroll-snap-type: y mandatory;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.feed-container::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.feed-snap-item {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+/* Tactile option card press */
+.tactile-option {
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.14);
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.tactile-option:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* Highlight pulse when deep-linking to a bab */
+@keyframes bab-highlight {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent-border);
+    background-color: var(--accent-soft);
+  }
+  70% {
+    box-shadow: 0 0 0 10px transparent;
+    background-color: var(--accent-soft);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    background-color: transparent;
+  }
+}
+
+.bab-target-highlight {
+  animation: bab-highlight 2.2s ease-out;
+  border-radius: 0.75rem;
+}
