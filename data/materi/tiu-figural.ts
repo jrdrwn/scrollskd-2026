@@ -5,7 +5,7 @@ export const MATERI_TIU_FIGURAL: LearningMaterial[] = [
     id: "serial",
     subtes: "TIU",
     topik: "Serial",
-    judul: "Figural Serial: Membaca Pola Perubahan Berkelanjutan",
+    judul: "Serial: Membaca Pola Perubahan Berkelanjutan",
     estimasiMenitBaca: 8,
     tujuanBelajar:
       "Setelah mempelajari materi ini, peserta mampu mengidentifikasi kaidah transformasi visual dalam deret gambar berurutan—meliputi rotasi, refleksi, penambahan atau pengurangan elemen, perubahan arsir atau warna, pergeseran posisi, hingga kombinasi dua aturan sekaligus—serta memprediksi gambar berikutnya secara sistematis dan akurat sesuai standar TIU Figural pada KepmenPANRB Nomor 674 Tahun 2026.",
@@ -315,7 +315,7 @@ Jika Anda menemukan bahwa perbandingan Kotak 1 → 2 → 3 terasa tidak konsiste
     id: "analogi",
     subtes: "TIU",
     topik: "Analogi",
-    judul: "Figural Analogi: Memetakan Relasi Transformasi Antar-Pasangan",
+    judul: "Analogi: Memetakan Relasi Transformasi Antar-Pasangan",
     estimasiMenitBaca: 8,
     tujuanBelajar:
       "Setelah mempelajari materi ini, peserta mampu mengekstrak aturan transformasi dari pasangan gambar acuan (A → B) dan menerapkannya secara persis dan proporsional pada gambar target (C → ?) untuk seluruh jenis operasi visual—rotasi, refleksi, penambahan/pengurangan elemen, pembalikan arsir, pergeseran posisi, hingga transformasi gabungan—sesuai kisi-kisi TIU Figural pada KepmenPANRB Nomor 674 Tahun 2026.",

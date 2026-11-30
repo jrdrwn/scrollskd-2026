@@ -113,8 +113,8 @@ function convertMath(src: string): string {
   // spasi TeX
   s = s.replace(/\\[,;:! ]/g, " ");
 
-  // \left \right \big dsb.
-  s = s.replace(/\\(?:left|right|big|Big|bigg|Bigg)\s*/g, "");
+  // \left \right \big dsb. (pakai negative lookahead agar tidak memotong \rightarrow / \leftarrow)
+  s = s.replace(/\\(?:left|right|big|Big|bigg|Bigg)(?![a-zA-Z])\s*/g, "");
 
   // simbol khusus yang di-escape
   s = s.replace(/\\%/g, "%").replace(/\\&/g, "&").replace(/\\#/g, "#").replace(/\\_/g, "_");

@@ -454,7 +454,7 @@ export const MATERI_TIU_VN: LearningMaterial[] = [
     id: "analitis",
     subtes: "TIU",
     topik: "Analitis",
-    judul: "Penalaran Analitis: Pemetaan Urutan, Posisi, dan Kendala",
+    judul: "Analitis: Pemetaan Urutan, Posisi, dan Kendala",
     estimasiMenitBaca: 8,
     tujuanBelajar:
       "Menguasai teknik pemodelan visual (garis urutan, diagram melingkar, matriks distribusi, dan cabang syarat) untuk memecahkan soal penalaran analitis multi-kendala secara akurat dan cepat di ujian CAT SKD 2026.",

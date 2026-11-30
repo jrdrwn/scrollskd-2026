@@ -110,10 +110,24 @@ function assertNoRawTex(val: unknown, label: string) {
 assertNoRawTex(induktif, "penalaran-induktif");
 assertNoRawTex(MATERIAL_SUMMARIES, "MATERIAL_SUMMARIES");
 
-// PERBAIKAN 7: Semua 21 topik punya label kanonis
+const bab4 = induktif.isiBab[3]?.kontenMarkdown ?? "";
+if (!bab4.includes("klaim X → Y disebut pengecoh")) {
+  throw new Error(`Perbaikan A gagal: kalimat Bab 4 tidak sesuai! Cuplikan: ${bab4.slice(-260)}`);
+}
+if (/\barrow\b/i.test(bab4)) {
+  throw new Error("Perbaikan A gagal: masih ada kata 'arrow' di Penalaran Induktif Bab 4");
+}
+
+// PERBAIKAN B: Semua 21 topik punya label kanonis & nol 'Pilar Negara' sebagai label/judul
 for (const t of ALL_TOPIK_2026) {
   const lbl = topicLabel(t);
-  if (!lbl || lbl.trim().length === 0) throw new Error(`Perbaikan 7 gagal: label kosong untuk ${t}`);
+  if (!lbl || lbl.trim().length === 0) throw new Error(`Perbaikan B gagal: label kosong untuk ${t}`);
+  if (/pilar negara/i.test(lbl)) throw new Error(`Perbaikan B gagal: label mengandung Pilar Negara: ${lbl}`);
+}
+for (const m of ALL_MATERIALS) {
+  if (/pilar negara/i.test(m.judul)) {
+    throw new Error(`Perbaikan B gagal: judul materi ${m.id} masih mengandung Pilar Negara`);
+  }
 }
 
 console.log("✅ SEMUA SMOKE TEST V2 LOLOS!", {

@@ -91,15 +91,25 @@ function main() {
   const typeCount: Record<string, number> = {};
   const topicCount: Record<string, number> = {};
 
+  const LEFTOVER_TEX_WORDS = /\b(arrow|rightarrow|leftarrow|leftrightarrow|therefore|frac|sqrt|cdot|leq|geq|neq)\b/i;
+
   function scanRawTex(val: unknown, path: string) {
     if (typeof val === "string") {
       if (RAW_TEX_PATTERN.test(val)) {
         errors.push(`Notasi TeX mentah terdeteksi di ${path}: "${val.slice(0, 80)}"`);
       }
+      if (LEFTOVER_TEX_WORDS.test(val)) {
+        errors.push(`Sisa perintah TeX terdeteksi di ${path}: "${val.slice(0, 80)}"`);
+      }
     } else if (Array.isArray(val)) {
       val.forEach((x, i) => scanRawTex(x, `${path}[${i}]`));
     } else if (val && typeof val === "object") {
-      for (const [k, x] of Object.entries(val)) scanRawTex(x, `${path}.${k}`);
+      for (const [k, x] of Object.entries(val)) {
+        if (k === "figuralSvg" || k === "contohSvg" || k === "shape" || k === "svg" || k === "kiriSvg") {
+          continue;
+        }
+        scanRawTex(x, `${path}.${k}`);
+      }
     }
   }
   scanRawTex(ALL_MATERIALS, "ALL_MATERIALS");

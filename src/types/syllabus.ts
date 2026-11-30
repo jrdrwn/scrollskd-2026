@@ -81,8 +81,8 @@ const RAW_TOPIK_META: Omit<TopikMeta, "label">[] = [
   { topik: "Perbandingan kuantitatif", slug: "perbandingan-kuantitatif", subtes: "TIU", kelompok: "Numerik", labelPendek: "Perbandingan", bobotUjian: 3 },
   { topik: "Soal cerita", slug: "soal-cerita", subtes: "TIU", kelompok: "Numerik", labelPendek: "Soal Cerita", bobotUjian: 4 },
   // TIU Figural
-  { topik: "Serial", slug: "serial", subtes: "TIU", kelompok: "Figural", labelPendek: "Figural Serial", bobotUjian: 3 },
-  { topik: "Analogi", slug: "analogi", subtes: "TIU", kelompok: "Figural", labelPendek: "Figural Analogi", bobotUjian: 2 },
+  { topik: "Serial", slug: "serial", subtes: "TIU", kelompok: "Figural", labelPendek: "Serial", bobotUjian: 3 },
+  { topik: "Analogi", slug: "analogi", subtes: "TIU", kelompok: "Figural", labelPendek: "Analogi", bobotUjian: 2 },
   { topik: "Penalaran matriks", slug: "penalaran-matriks", subtes: "TIU", kelompok: "Figural", labelPendek: "Penalaran Matriks", bobotUjian: 3 },
   // TKP (45 soal)
   { topik: "Pelayanan publik", slug: "pelayanan-publik", subtes: "TKP", labelPendek: "Pelayanan Publik", bobotUjian: 8 },
