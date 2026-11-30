@@ -1,4 +1,4 @@
-const CACHE_NAME = "scrollskd-2026-v3";
+const CACHE_NAME = "scrollskd-2026-v4";
 const PRECACHE_URLS = [
   "/",
   "/belajar",

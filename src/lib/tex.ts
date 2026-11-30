@@ -92,6 +92,9 @@ function needsParens(s: string) {
 function convertMath(src: string): string {
   let s = src;
 
+  // {,} pemisah desimal ala TeX — ubah dulu sebelum \frac agar tidak memutus kurung kurawal
+  s = s.replace(/\{,\}/g, ",");
+
   // \text{...}, \mathrm{...}, \textbf{...} -> isi
   s = s.replace(/\\(?:text|mathrm|textbf|mathbf|textit|mathit|operatorname)\s*\{([^{}]*)\}/g, "$1");
 
@@ -106,9 +109,6 @@ function convertMath(src: string): string {
 
   // \sqrt{x}
   s = s.replace(/\\sqrt\s*\{([^{}]*)\}/g, (_m, a: string) => (needsParens(a) ? `√(${a})` : `√${a}`));
-
-  // {,} pemisah desimal ala TeX
-  s = s.replace(/\{,\}/g, ",");
 
   // spasi TeX
   s = s.replace(/\\[,;:! ]/g, " ");
@@ -140,8 +140,9 @@ function convertMath(src: string): string {
 export function texToUnicode(input: string): string {
   if (!input || (!input.includes("$") && !input.includes("\\"))) return input;
 
-  // 1) Segmen matematika $...$
-  let out = input.replace(/\$([^$]+)\$/g, (_m, inner: string) => convertMath(inner));
+  // 1) Segmen matematika $$...$$ dan $...$
+  let out = input.replace(/\$\$([^$]+)\$\$/g, (_m, inner: string) => convertMath(inner));
+  out = out.replace(/\$([^$]+)\$/g, (_m, inner: string) => convertMath(inner));
 
   // 2) Perintah TeX yang tertinggal di luar $...$
   if (out.includes("\\")) out = convertMath(out);

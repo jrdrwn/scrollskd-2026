@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { texToUnicode } from "@/lib/tex";
 
 /**
  * Renders inline markdown: **bold**, *italic*, `code`
@@ -59,7 +60,9 @@ interface RichTextProps {
  * question stimuli, and structured explanations.
  */
 export function RichText({ content, className = "" }: RichTextProps) {
-  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  // Jaring pengaman: pastikan tidak ada sisa "$" atau perintah TeX mentah yang lolos ke UI
+  const safeContent = texToUnicode(content);
+  const lines = safeContent.replace(/\r\n/g, "\n").split("\n");
   const blocks: React.ReactNode[] = [];
   let i = 0;
   let blockKey = 0;
